@@ -142,11 +142,17 @@
               <h2 class="text-xl font-bold text-white">Active Workout</h2>
               <p class="text-xs text-slate-400 mt-0.5">Select a routine day to log sets, reps, and double progression.</p>
             </div>
-            <div class="flex items-center gap-2">
-              <div id="session-timer-badge" class="text-xs font-mono bg-[#0f172a] border border-[#334155] px-3 py-1.5 rounded-lg text-sky-400">
+           <div class="flex items-center gap-2 flex-wrap">
+              <div id="session-timer-badge" class="text-xs font-mono bg-[#0f172a] border border-[#334155] px-3 py-1.5 rounded-lg text-slate-400">
                 00:00
               </div>
-              <button type="button" onclick="finishWorkout()" class="bg-emerald-500 hover:bg-emerald-400 text-[#0f172a] font-semibold text-sm px-4 py-2 rounded-xl transition active:scale-95">
+              <button type="button" id="btn-start-workout" onclick="startWorkoutSession()" class="bg-emerald-500 hover:bg-emerald-400 text-[#0f172a] font-semibold text-sm px-4 py-2 rounded-xl transition active:scale-95">
+                Start Workout
+              </button>
+              <button type="button" id="btn-discard-workout" onclick="discardWorkout()" class="hidden bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 font-semibold text-sm px-3.5 py-2 rounded-xl transition active:scale-95">
+                Discard
+              </button>
+              <button type="button" id="btn-finish-workout" onclick="finishWorkout()" class="hidden bg-emerald-500 hover:bg-emerald-400 text-[#0f172a] font-semibold text-sm px-4 py-2 rounded-xl transition active:scale-95">
                 Finish &amp; Save
               </button>
             </div>
@@ -746,7 +752,8 @@
     let state = getInitialState();
     let currentTab = 'workout';
     let sessionLogs = {};
-    let sessionStart = Date.now();
+    let workoutActive = false;
+    let sessionStart = null;
     let sessionTimerInterval = null;
     let restTimerInterval = null;
     let restRemaining = 0;
@@ -1049,8 +1056,52 @@
     // ==============================
     // SESSION & REST TIMERS
     // ==============================
+
+    function updateWorkoutActionUI() {
+      const startBtn = document.getElementById('btn-start-workout');
+      const discardBtn = document.getElementById('btn-discard-workout');
+      const finishBtn = document.getElementById('btn-finish-workout');
+      const badge = document.getElementById('session-timer-badge');
+      if (!startBtn || !discardBtn || !finishBtn || !badge) return;
+
+      if (workoutActive) {
+        startBtn.classList.add('hidden');
+        discardBtn.classList.remove('hidden');
+        finishBtn.classList.remove('hidden');
+        badge.className = 'text-xs font-mono bg-[#0f172a] border border-sky-500/40 px-3 py-1.5 rounded-lg text-sky-400';
+      } else {
+        startBtn.classList.remove('hidden');
+        discardBtn.classList.add('hidden');
+        finishBtn.classList.add('hidden');
+        badge.textContent = '00:00';
+        badge.className = 'text-xs font-mono bg-[#0f172a] border border-[#334155] px-3 py-1.5 rounded-lg text-slate-400';
+      }
+    }
+
+    function startWorkoutSession() {
+      workoutActive = true;
+      sessionStart = Date.now();
+      startSessionClock();
+      updateWorkoutActionUI();
+      showToast('Workout started');
+    }
+
+    function discardWorkout() {
+      if (!confirm('Discard this workout? Unsaved sets and the timer will be reset.')) return;
+      workoutActive = false;
+      sessionStart = null;
+      if (sessionTimerInterval) clearInterval(sessionTimerInterval);
+      sessionTimerInterval = null;
+      sessionLogs = {};
+      stopRestTimer();
+      updateWorkoutActionUI();
+      renderWorkoutTab();
+      showToast('Workout discarded');
+    }
+
     function startSessionClock() {
       if (sessionTimerInterval) clearInterval(sessionTimerInterval);
+      if (!workoutActive || !sessionStart) return;
       sessionTimerInterval = setInterval(function() {
         const diff = Math.floor((Date.now() - sessionStart) / 1000);
         const m = String(Math.floor(diff / 60)).padStart(2, '0');
@@ -1131,6 +1182,12 @@
       sessionLogs[exId][idx].done = next;
       if (next) startRestTimer(restSec);
       renderWorkoutTab();
+      if (next && !workoutActive) {
+        workoutActive = true;
+        sessionStart = Date.now();
+        startSessionClock();
+        updateWorkoutActionUI();
+      }
     }
 
     function finishWorkout() {
@@ -1155,7 +1212,7 @@
         showToast('Check off at least one set first');
         return;
       }
-      const durationMin = Math.max(1, Math.round((Date.now() - sessionStart) / 60000));
+     const durationMin = sessionStart ? Math.max(1, Math.round((Date.now() - sessionStart) / 60000)) : 1;
       state.history.push({
         id: 'w-' + Date.now(),
         date: new Date().toISOString().split('T')[0],
@@ -1167,7 +1224,11 @@
       });
       persist();
       sessionLogs = {};
-      sessionStart = Date.now();
+      workoutActive = false;
+      sessionStart = null;
+      if (sessionTimerInterval) clearInterval(sessionTimerInterval);
+      sessionTimerInterval = null;
+      updateWorkoutActionUI();
       stopRestTimer();
       renderWorkoutTab();
       showToast('Workout saved (' + Math.round(totalVolume).toLocaleString() + ' lbs)');
@@ -1852,7 +1913,7 @@
     // INIT APP
     // ==============================
     window.addEventListener('DOMContentLoaded', function() {
-      startSessionClock();
+      updateWorkoutActionUI();
       switchTab('workout');
       injectWebAppManifest();
       initFirebase();
