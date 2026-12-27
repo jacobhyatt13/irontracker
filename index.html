@@ -57,6 +57,12 @@
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    .safe-top {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
   </style>
 </head>
 <body class="font-sans antialiased min-h-screen flex flex-col md:flex-row">
@@ -99,7 +105,7 @@
   </aside>
 
   <!-- Mobile Top Header -->
-  <header class="md:hidden sticky top-0 z-30 bg-[#111827]/95 backdrop-blur border-b border-[#334155] px-4 py-3 flex items-center justify-between">
+  <header class="md:hidden sticky top-0 z-30 bg-[#111827]/95 backdrop-blur border-b border-[#334155] px-4 pb-3 safe-top flex items-center justify-between">
     <div class="flex items-center gap-2.5">
       <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
@@ -416,7 +422,7 @@
   </main>
 
   <!-- Mobile Bottom Navigation -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-[#111827]/95 backdrop-blur border-t border-[#334155] z-30 flex justify-around py-2 px-1" id="mobile-nav"></nav>
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-[#111827]/95 backdrop-blur border-t border-[#334155] z-30 flex justify-around pt-2 safe-bottom px-1" id="mobile-nav"></nav>
 
   <!-- MODAL: New Routine -->
   <div id="modal-routine" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
